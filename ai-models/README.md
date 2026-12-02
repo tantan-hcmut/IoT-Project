@@ -1,16 +1,16 @@
-# Mô hình trạm tưới
+# Huấn luyện mô hình
 
-Cài phụ thuộc bằng `python -m pip install -r ai-models/requirements.txt`.
+Cài môi trường Python bằng `python -m pip install -r ai-models/requirements.txt`. Hai lệnh chạy độc lập từ thư mục gốc.
 
-| Tác vụ | Dữ liệu công khai | Lệnh đánh giá |
-| --- | --- | --- |
-| Dự báo ẩm đất sau 60 phút | [EcoIrrigate V1](https://data.mendeley.com/datasets/8x4v7yy3ds/1) | `python ai-models/evaluate_public.py forecast kolkata_unified_dataset.csv` |
-| Phát hiện diễn biến bất thường ở Gateway | [Intel Berkeley Lab Data](https://db.lcs.mit.edu/labdata/labdata.html) | `python ai-models/evaluate_public.py anomaly data.txt.gz` |
+| Nơi chạy mô hình | Lệnh huấn luyện |
+|---|---|
+| Firmware | `python ai-models/train_soil_trend.py kolkata_unified_dataset.csv --header soil_trend.hpp` |
+| Gateway | `python ai-models/train_anomaly.py data.txt.gz intel_anomaly.json` |
 
-EcoIrrigate báo độ ẩm thể tích VWC và nhiệt độ khí quyển. Dự báo hồi quy trên hai farm có MAE 0,0873 và 0,1091 điểm VWC, so với 0,0725 và 0,1040 của dự báo giữ nguyên. Các hệ số này dùng đơn vị của dataset và không xuất vào firmware.
+Firmware dùng ADC của EcoIrrigate để học mức thay đổi sau 60 phút. Đặt header tại `firmware/include/soil_trend.hpp` trước khi build. Board cần một giờ dữ liệu liên tục sau khi khởi động. Sai số trên phần kiểm tra của hai farm là 10,238 và 11,377 đơn vị ADC. Dự báo giữ nguyên có sai số lần lượt 12,034 và 13,107. Sai số trên đất và cảm biến thực tế cần đánh giá riêng.
 
-Intel Lab chỉ đánh giá được nhiệt độ và ẩm không khí cho bài này. Bộ đánh giá chạy cùng phương pháp median/MAD với Gateway và báo tỷ lệ đánh dấu trên số đo gốc cùng độ nhạy với lỗi tăng 10 °C chủ động chèn. Dữ liệu gốc thiếu nhãn sự cố, do đó tỷ lệ đánh dấu không phải tỷ lệ báo sai.
+Gateway học biến động của nhiệt độ và độ ẩm không khí từ Intel Berkeley. Đặt tệp JSON tại `gateway/monitoring/intel_anomaly.json` trước khi khởi động Gateway. Dữ liệu từ ngày 20/03/2004 được giữ lại để đánh giá. Mô hình đánh dấu 2,66% mẫu gốc. Dữ liệu này thiếu nhãn sự cố.
 
-## Xuất mô hình cho board
+Trên Kaggle, gắn dataset có đúng tệp tương ứng rồi chạy notebook trong `ai-models/notebooks`. Notebook clone nhánh `ai-models`, in commit được sử dụng và ghi kết quả vào `/kaggle/working`.
 
-Dùng CSV từ một trạm đã chạy thực tế, gồm `ts,soil,temp,air,pump`. Chạy `python ai-models/train_forecast.py duong-dan.csv`. Lệnh này lọc cửa sổ tưới hoặc mất mẫu, đánh giá theo thời gian và chỉ cập nhật `firmware/include/fitted.hpp` khi vượt đường cơ sở. Build lại firmware sau khi xuất.
+Dữ liệu gốc: [EcoIrrigate V1](https://data.mendeley.com/datasets/8x4v7yy3ds/1) và [Intel Berkeley](https://db.csail.mit.edu/labdata/labdata.html).
